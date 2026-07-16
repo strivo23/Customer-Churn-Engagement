@@ -18,6 +18,7 @@ export interface Merchant {
   lastActiveDate: string; // YYYY-MM-DD format
   paymentStatus: PaymentStatus;
   trend: TrendDirection;
+  outreachLog?: Array<{ date: string; method: string; content: string }>;
 }
 
 export interface RiskBreakdownElement {

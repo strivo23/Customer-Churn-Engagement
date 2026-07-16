@@ -7,6 +7,7 @@ interface MerchantDrawerProps {
   onClose: () => void;
   onEditMerchant: (merchant: AnalyzedMerchant) => void;
   onDeleteMerchant: (merchantId: string) => void;
+  onAddOutreachLog: (merchantId: string, method: string, content: string) => void;
 }
 
 export const MerchantDrawer: React.FC<MerchantDrawerProps> = ({ 
@@ -14,9 +15,14 @@ export const MerchantDrawer: React.FC<MerchantDrawerProps> = ({
   onClose,
   onEditMerchant,
   onDeleteMerchant,
+  onAddOutreachLog,
 }) => {
   const [copied, setCopied] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
+
+  const [directMessage, setDirectMessage] = useState('');
+  const [outreachMethod, setOutreachMethod] = useState('In-App Chat');
+  const [messageSentStatus, setMessageSentStatus] = useState('');
 
   useEffect(() => {
     if (merchant) {
@@ -26,7 +32,45 @@ export const MerchantDrawer: React.FC<MerchantDrawerProps> = ({
     }
   }, [merchant]);
 
+  // Pre-populate message when merchant changes
+  useEffect(() => {
+    if (merchant) {
+      const reason = merchant.riskAnalysis.primaryReason;
+      let msg = '';
+      if (reason === 'Revenue Decline' || reason === 'Revenue Crisis & Imminent Renewal') {
+        msg = `Hi Team, let's set up an executive alignment session to address your recent transaction drop and make sure you're getting full ROI.`;
+      } else if (reason === 'Login Frequency' || reason === 'Recent drop in engagement') {
+        msg = `Hi, I noticed account logins have slowed down. Would you like to host a training refresher for your active users or onboard new teammates?`;
+      } else if (reason === 'Support Tickets' || reason === 'Overdue Payment & Support Backlog') {
+        msg = `Hello, I've escalated your open tickets to our Engineering Directors. Let's schedule a brief sync to verify the roadmap to resolution.`;
+      } else if (reason === 'Customer NPS' || reason === 'Severe Detractor') {
+        msg = `Hi, thank you for rating us. I want to connect directly with your team and our Product Lead to address the roadblocks you face.`;
+      } else if (reason === 'Payment Status') {
+        msg = `Hi, I'm checking in regarding your subscription invoice which is flagged as ${merchant.paymentStatus}. Let's coordinate payment options.`;
+      } else if (reason === 'Renewal Schedule') {
+        msg = `Hi Team, hard to believe, but your subscription renews in ${merchant.daysUntilRenewal} days. Let's connect for 10 minutes to plan.`;
+      } else if (reason === 'Inactivity') {
+        msg = `Hi, it's been a few days since your last login. Let me know if you need help clearing any integration bottlenecks or workspace setup.`;
+      } else {
+        msg = `Hi, checking in to see how your team is adopting the platform and if there are new goals we can support this quarter!`;
+      }
+      setDirectMessage(msg);
+      setOutreachMethod('In-App Chat');
+      setMessageSentStatus('');
+    }
+  }, [merchant]);
+
   if (!merchant) return null;
+
+  const handleSendMessage = () => {
+    if (!directMessage.trim() || !merchant) return;
+    onAddOutreachLog(merchant.id, outreachMethod, directMessage);
+    setMessageSentStatus(`Outreach logged: ${outreachMethod} sent successfully!`);
+    setDirectMessage('');
+    setTimeout(() => {
+      setMessageSentStatus('');
+    }, 3000);
+  };
 
   const risk = merchant.riskAnalysis;
   const rec = merchant.recommendation;
@@ -238,6 +282,78 @@ export const MerchantDrawer: React.FC<MerchantDrawerProps> = ({
                 readOnly
               />
             </div>
+          </div>
+
+          {/* Direct Messaging Area */}
+          <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: '12px', padding: '20px', borderLeft: '4px solid var(--color-primary)' }}>
+            <h3 style={{ fontSize: '14px', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <MessageSquare size={16} style={{ color: 'var(--color-primary)' }} />
+              Quick Customer Messenger
+            </h3>
+            <p className="text-sm" style={{ color: 'var(--text-tertiary)' }}>
+              Send a message directly to the client's dashboard portal.
+            </p>
+            <textarea
+              className="outreach-textarea"
+              style={{ height: '80px', fontSize: '13px', fontFamily: 'var(--font-sans)', resize: 'none' }}
+              placeholder={`Write a direct message to ${merchant.name}...`}
+              value={directMessage}
+              onChange={(e) => setDirectMessage(e.target.value)}
+            />
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <select
+                className="select-filter"
+                style={{ padding: '6px 20px 6px 10px', fontSize: '12px' }}
+                value={outreachMethod}
+                onChange={(e) => setOutreachMethod(e.target.value)}
+              >
+                <option value="In-App Chat">In-App Chat</option>
+                <option value="Email Outreach">Email Outreach</option>
+                <option value="Phone Call Log">Phone Call Log</option>
+              </select>
+              
+              <button
+                type="button"
+                className="btn btn-primary text-sm"
+                onClick={handleSendMessage}
+                disabled={!directMessage.trim()}
+                style={{ padding: '8px 14px' }}
+              >
+                Send Message
+              </button>
+            </div>
+
+            {/* Simulated success message notification */}
+            {messageSentStatus && (
+              <div className="badge badge-low" style={{ fontSize: '12px', marginTop: '4px', width: '100%', justifyContent: 'flex-start', padding: '8px' }}>
+                <Check size={14} style={{ marginRight: '6px' }} /> {messageSentStatus}
+              </div>
+            )}
+          </div>
+
+          {/* Outreach Logs Timeline */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <h3 style={{ fontSize: '14px', color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+              Outreach Log History
+            </h3>
+            
+            {!merchant.outreachLog || merchant.outreachLog.length === 0 ? (
+              <p className="text-sm" style={{ color: 'var(--text-tertiary)', fontStyle: 'italic' }}>
+                No message attempts have been logged yet for this account.
+              </p>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                {merchant.outreachLog.slice().reverse().map((log, index) => (
+                  <div key={index} style={{ padding: '12px', background: 'var(--bg-tertiary)', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-color)', fontSize: '13px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px', fontWeight: '700', fontSize: '12px' }}>
+                      <span style={{ color: 'var(--color-primary)' }}>{log.method}</span>
+                      <span style={{ color: 'var(--text-tertiary)' }}>{log.date}</span>
+                    </div>
+                    <p style={{ color: 'var(--text-primary)', whiteSpace: 'pre-wrap', lineHeight: '1.4' }}>{log.content}</p>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* Section: Full Metrics / Merchant Details */}

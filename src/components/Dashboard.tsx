@@ -113,6 +113,38 @@ export const Dashboard: React.FC = () => {
     }
   };
 
+  // CRUD: Add outreach attempt to log history
+  const handleAddOutreachLog = (merchantId: string, method: string, content: string) => {
+    const todayStr = new Date().toLocaleDateString('en-US', {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+    });
+    
+    setMerchants(prev => prev.map(m => {
+      if (m.id === merchantId) {
+        const currentLog = m.outreachLog || [];
+        return {
+          ...m,
+          outreachLog: [...currentLog, { date: todayStr, method, content }]
+        };
+      }
+      return m;
+    }));
+
+    // Update active selected merchant if currently focused in the drawer
+    if (selectedMerchant?.id === merchantId) {
+      setSelectedMerchant(prev => {
+        if (!prev) return null;
+        const currentLog = prev.outreachLog || [];
+        return {
+          ...prev,
+          outreachLog: [...currentLog, { date: todayStr, method, content }]
+        };
+      });
+    }
+  };
+
   return (
     <div className="app-container">
       {/* Dashboard Top Header */}
@@ -174,6 +206,7 @@ export const Dashboard: React.FC = () => {
         onClose={() => setSelectedMerchant(null)}
         onEditMerchant={handleEditMerchant}
         onDeleteMerchant={handleDeleteMerchant}
+        onAddOutreachLog={handleAddOutreachLog}
       />
 
       {/* Reusable Form Modal for Create & Update Operations */}
