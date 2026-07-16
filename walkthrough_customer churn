@@ -1,0 +1,70 @@
+# Verification Walkthrough — Churn Prevention CSM Dashboard
+
+This walkthrough summarizes the verification processes, test results, and functional visual feedback for the Customer Success Manager Dashboard.
+
+---
+
+## 1. Automated Tests Summary
+
+We ran 7 unit tests targeting the risk model calculations, business override logic, and recommendation strings. All tests successfully passed:
+
+```bash
+$ npm run test
+
+ RUN  v4.1.10 C:/Users/Chandrakanth Reddy Y/Desktop/customer churn
+
+ ✓ src/domain/riskModel.test.ts (7 tests) 4ms
+
+ Test Files  1 passed (1)
+      Tests  7 passed (7)
+   Start at  20:28:17
+   Duration  215ms (transform 60ms, setup 0ms, import 73ms, tests 4ms, environment 0ms)
+```
+
+The tests validated:
+- Baseline risk scoring for a healthy merchant (Base Score: 0)
+- Risk score incrementation for dropping revenue and orders (+30 pts)
+- Triggering of **Rule 1** (Revenue Crisis & Imminent Renewal) override to at least 80.
+- Triggering of **Rule 2** (Payment Overdue & Support Backlog) override to at least 75.
+- Triggering of **Rule 3** (Recent Drop in Engagement) override bump (+20 pts).
+- Triggering of **Rule 4** (Severe Detractor NPS <= 3) override to at least 85.
+- Validation of dynamic playbook generation and email outreach content customization.
+
+---
+
+## 2. Manual UI/UX Verification Flow
+
+A visual regression and interaction flow was performed on the active local server `http://localhost:5173/` by a browser subagent. Below is the interactive carousel showing the steps:
+
+````carousel
+![1. Dashboard Home Loaded](/C:/Users/Chandrakanth%20Reddy%20Y/.gemini/antigravity-ide/brain/1df671d3-c35a-4895-9e5c-0383da794f65/dashboard_loaded_1784213957307.png)
+*Initial view showing summary metrics cards and full list of 20 merchants sorted by Default Urgency.*
+<!-- slide -->
+![2. High Risk Filter Active](/C:/Users/Chandrakanth%20Reddy%20Y/.gemini/antigravity-ide/brain/1df671d3-c35a-4895-9e5c-0383da794f65/high_risk_filtered_1784213980714.png)
+*Filtering the grid to show only the 6 high-risk merchants by clicking the High Risk summary card.*
+<!-- slide -->
+![3. Merchant Details Drawer](/C:/Users/Chandrakanth%20Reddy%20Y/.gemini/antigravity-ide/brain/1df671d3-c35a-4895-9e5c-0383da794f65/drawer_details_1784214000266.png)
+*Opening the slide-out panel for merchant 'Eta Enterprise', displaying the gauge risk score, contribution points breakdown, playbook, copy buttons, and operational metrics.*
+<!-- slide -->
+![4. Outreach Copied State](/C:/Users/Chandrakanth%20Reddy%20Y/.gemini/antigravity-ide/brain/1df671d3-c35a-4895-9e5c-0383da794f65/outreach_copied_1784214011556.png)
+*Verification of copying the personalized email template to the clipboard (the button updates to 'Copied').*
+<!-- slide -->
+![5. Dark Mode Active](/C:/Users/Chandrakanth%20Reddy%20Y/.gemini/antigravity-ide/brain/1df671d3-c35a-4895-9e5c-0383da794f65/dark_mode_active_1784214058578.png)
+*Switching to the premium dark mode theme using the header toggle button.*
+<!-- slide -->
+![6. Light Mode Active](/C:/Users/Chandrakanth%20Reddy%20Y/.gemini/antigravity-ide/brain/1df671d3-c35a-4895-9e5c-0383da794f65/light_mode_active_1784214064491.png)
+*Toggling the design theme back to light mode, restoring default variables.*
+````
+
+### Interactive Recording of verification flow:
+Below is the full browser action sequence recorded during QA:
+
+![Play Dashboard Verification Sequence](/C:/Users/Chandrakanth%20Reddy%20Y/.gemini/antigravity-ide/brain/1df671d3-c35a-4895-9e5c-0383da794f65/dashboard_qa_flow_1784213915038.webp)
+
+---
+
+## 3. Product Integrity Checked
+
+- **Usability**: Sorted default sorting by Urgency correctly, making sure the most pressing churn risks stay at the top.
+- **Search & Filters**: Search operates dynamically on names and industries, while dropdowns filter by Industry, Risk Level, and Payment Status independently.
+- **Responsive Sizing**: The layout wraps column grids cleanly. The details drawer remains relative to viewport changes.
