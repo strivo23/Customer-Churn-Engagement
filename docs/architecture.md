@@ -1,34 +1,52 @@
-# Churn Shield architecture — Phases 1 and 2
+# Churn Shield architecture — Phases 1–3
 
-## Current backend flow
+## Workflows remain separate
+
+The React app offers three destinations: **Merchant Risk Analytics** (the existing rule-based dashboard), **ML Churn Predictor** (IBM Telco benchmark workflow), and **Prediction History** (the signed-in user's records). The merchant dashboard and its risk-scoring logic are preserved.
+
+The merchant data schema is not the IBM Telco schema. The frontend form and API serializer require the 19 IBM fields, reject extra fields, and make no merchant-to-telecom mapping. Prediction screens explicitly identify results as IBM Telco benchmark predictions. To model merchant churn, first collect labelled merchant outcomes and build and evaluate a model against a separately defined merchant feature contract.
+
+## Prediction and history request flow
 
 ```text
-Authenticated caller
-       │ JSON with IBM Telco fields
-       ▼
-Django REST Framework
-  ├─ serializer validates the IBM schema and rejects IDs/merchant fields
-  ├─ Phase 1 predict_customer() loads the trusted artifact from a process cache
-  └─ PredictionRecord stores only result metadata and the authenticated owner
-       │
-       ▼
-PostgreSQL (configured by environment variables)
+React Telco form
+    │ client validation, exactly 19 IBM Telco fields
+    │ Authorization: Basic ... (memory only)
+    ▼
+POST /api/predict/
+    │ Django serializer validates fields and choices
+    │ cached Phase 1 churn_ml.predict_customer() artifact
+    │ record stores outcome metadata and authenticated owner only
+    ▼
+Prediction response → result panel
+
+Prediction History → GET /api/predictions/?page=N&page_size=20
+    → Django filters records by request.user → paginated table
 ```
 
-`GET /api/health/` is public and checks a single database query. Prediction and history endpoints require authentication. History is paginated and filtered to the current user.
+Sign-in checks credentials by requesting the protected history endpoint. The UI keeps the encoded Basic header in React state only, clears it on sign-out/401, and does not store passwords or credentials in localStorage. The API base URL must be HTTPS except for localhost/loopback development. This is a simple development workflow; browsers do not keep the session after refresh. For production, use HTTPS and consider adding a proper session login plus CSRF bootstrap or an established identity provider. The backend history view already scopes queries by the authenticated user.
 
-## Machine-learning boundary
+## Important frontend files
 
-Phase 1 trains and persists a Gradient Boosting pipeline on IBM's labelled telecom sample. Phase 2 imports its reusable `churn_ml.predict_customer()` function and uses the prebuilt `ml_pipeline/artifacts/churn_model.joblib`. The API process caches the deserialized pipeline by resolved path. Requests never run training.
+- `src/App.tsx`: navigation state, preserves the original merchant Dashboard route, and holds temporary auth state.
+- `src/ml/telcoTypes.ts`: TypeScript data contracts for the exact Telco input, result, and history responses.
+- `src/ml/telcoValidation.ts`: field groups and form validation matching the backend serializer; rejects merchant-only inputs.
+- `src/ml/apiClient.ts`: Basic header construction, safe transport check, API calls, and understandable HTTP/network errors.
+- `src/ml/components/SignInDialog.tsx`: username/password dialog; password is cleared after successful sign-in.
+- `src/ml/components/TelcoPredictor.tsx`: 19-field form, submit/loading/error states, and benchmark result display.
+- `src/ml/components/PredictionHistory.tsx`: paginated history table; server returns only the current user's rows.
+- `src/ml/ml.css`: responsive additions styled with the existing design tokens; it does not replace merchant dashboard styles.
+- `src/ml/telcoFrontend.test.ts`: form-contract, separation, API, authentication, error and history tests.
 
-The current merchant dashboard has different fields. No feature conversion or claim of merchant churn probability is made. Integrating a properly labelled merchant model requires separately collected historical merchant outcomes, a compatible feature contract, and an approved evaluation plan.
+## Backend and ML layers
 
-## Data stored by the API
+Phase 1 trains and persists a Gradient Boosting pipeline using IBM's labelled telecom sample. Phase 2 imports `churn_ml.predict_customer()` and uses the trusted `ml_pipeline/artifacts/churn_model.joblib`; model loading is cached per process and requests do not train models. The DRF serializer rejects unknown fields. `PredictionRecord` saves class, probability, threshold, model, time and owner, not input payloads or customer identifiers. Prediction and history APIs require authentication; the health endpoint is public.
 
-`PredictionRecord` stores the authenticated application user, churn probability, predicted class, model name, decision threshold, and timestamp. It deliberately stores none of the 19 submitted Telco inputs, customer IDs, names, emails, or request bodies. The foreign key enables per-user history access control. Application logging omits payloads and database exception text.
+Backend setup, PostgreSQL environment configuration, migrations, API request/response examples, and backend file guide are documented in [`backend-django/README.md`](../backend-django/README.md). Local backend tests can use SQLite; PostgreSQL availability depends on the developer's environment.
 
-## Environment and database
+## Known limits and next steps
 
-Local tests default to isolated SQLite. Set `DB_ENGINE=postgres` plus `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_HOST`, and `POSTGRES_PORT` to use PostgreSQL. Secrets belong in a local ignored `.env` or a deployment secret manager. CORS uses explicit origins, defaulting to the two Vite development origins. The React frontend is unchanged and is not yet connected to these endpoints.
-
-See [`backend-django/README.md`](../backend-django/README.md) for setup, API examples, migration, and file-by-file notes.
+- IBM Telco benchmark outputs do not predict merchant churn.
+- Basic credentials are memory-only but must only cross HTTPS outside local development; refresh requires sign-in again.
+- This UI has not been integrated with React merchant records.
+- Probability calibration, drift monitoring, stronger deployment identity, rate limiting, accessibility review across browsers, and production PostgreSQL verification remain future work.
