@@ -7,7 +7,7 @@ import type { PredictionResponse, TelcoCustomerInput, TelcoFormValues } from '..
 interface TelcoPredictorProps {
   authorization: string | null;
   onSignIn: () => void;
-  onUnauthorized: () => void;
+  onUnauthorized: (failedAuthorization: string) => void;
 }
 
 export default function TelcoPredictor({ authorization, onSignIn, onUnauthorized }: TelcoPredictorProps) {
@@ -34,7 +34,7 @@ export default function TelcoPredictor({ authorization, onSignIn, onUnauthorized
     try {
       setResult(await predictCustomer(checked.payload, authorization));
     } catch (cause) {
-      if (cause instanceof ApiClientError && cause.status === 401) onUnauthorized();
+      if (cause instanceof ApiClientError && cause.status === 401) onUnauthorized(authorization);
       setApiError(cause instanceof Error ? cause.message : 'Prediction failed. Try again.');
     } finally { setBusy(false); }
   }

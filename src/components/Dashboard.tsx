@@ -74,7 +74,7 @@ export const Dashboard: React.FC = () => {
   // CRUD: Open Edit modal
   const handleEditMerchant = (merchant: AnalyzedMerchant) => {
     // Extract core merchant properties (remove analyzed fields)
-    const { riskAnalysis, recommendation, ...rawMerchant } = merchant;
+    const { riskAnalysis: _riskAnalysis, recommendation: _recommendation, ...rawMerchant } = merchant;
     setEditingMerchant(rawMerchant);
     setFormModalTitle(`Edit Merchant: ${merchant.name}`);
     setIsFormModalOpen(true);

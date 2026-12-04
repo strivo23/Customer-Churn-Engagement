@@ -50,3 +50,17 @@ Backend setup, PostgreSQL environment configuration, migrations, API request/res
 - Basic credentials are memory-only but must only cross HTTPS outside local development; refresh requires sign-in again.
 - This UI has not been integrated with React merchant records.
 - Probability calibration, drift monitoring, stronger deployment identity, rate limiting, accessibility review across browsers, and production PostgreSQL verification remain future work.
+
+## Phase 3.5 reliability and security
+
+The history component clears the prior page when authorization changes and ignores late responses after the component is switched or unmounted. The App keys history state by authenticated username, and a stale 401 response can clear credentials only if it matches the currently active in-memory authorization. Credentials remain out of localStorage and sessionStorage.
+
+The Django serializer remains the authoritative request boundary: it accepts the IBM schema, rejects extra keys (including merchant properties), validates choices and finite numeric values, and the prediction service receives only the serializer's validated fields. Merchant properties are still used only by the existing Dashboard/rule-based domain code. API logs avoid payloads and account credentials; history responses expose only result metadata scoped to the authenticated user.
+
+`/.github/workflows/ci.yml` checks the frontend, audits dependencies, installs Python dependencies, checks migration drift, applies the migration to a PostgreSQL 16 service, then runs Django API tests and the ML tests. A Basic-auth test performs both prediction and history requests against Django's test database. The local Django suite still defaults to SQLite; PostgreSQL verification is provided by the CI service job when that workflow runs.
+
+The 2026-12-04 dependency audit initially found 6 advisories, all in development/build dependency paths. Safe lockfile updates removed them without `--force`; `npm audit --audit-level=moderate` now exits cleanly. See the root README for the affected packages, advisory IDs, and resolved versions.
+
+### Remaining security and environment limits
+
+HTTP Basic credentials are only Base64 encoded, not encrypted. The frontend blocks non-loopback HTTP sign-in, but production deployments must still serve the API and frontend over HTTPS, use a private Django secret, turn off debug mode, and set production host/origin allowlists. The API does not yet add login rate limiting or a production identity provider. A local PostgreSQL run requires the developer to configure a database role and connection values. CI uses an isolated disposable PostgreSQL service for that verification.

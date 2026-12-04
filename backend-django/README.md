@@ -160,3 +160,9 @@ The automated suite covers the actual saved model, validation, authentication, p
 ## Scope and limitations
 
 The IBM dataset describes telecom customers. API scores are telecom benchmark predictions and must not be represented as merchant churn estimates. The history table retains no customer input features; callers are responsible for sending data they are allowed to process. Production PostgreSQL connectivity, credentials, deployment TLS, and identity-provider integration must be configured by the deployer. This phase does not add React integration, PyTorch, or SHAP.
+
+## PostgreSQL integration in CI
+
+`.github/workflows/ci.yml` starts an isolated PostgreSQL 16 service with a test-only database role, checks for migration drift, applies migrations to that PostgreSQL database, and then runs the Django tests. The suite includes an HTTP Basic-authenticated prediction request followed by a private history request. No live PostgreSQL password is required in GitHub secrets because the database container is temporary and its credentials are used only by that job.
+
+To run this locally, configure `DB_ENGINE=postgres` and the `POSTGRES_*` variables listed above, then run `python manage.py makemigrations --check --dry-run`, `python manage.py migrate`, and `python manage.py test predictions`. Do not reuse the CI-only password for any real service.
