@@ -1,0 +1,284 @@
+{
+  "dataset": {
+    "name": "IBM Telco Customer Churn sample",
+    "source": "https://github.com/IBM/telco-customer-churn-on-icp4d/tree/master/data",
+    "license": "Apache-2.0 (source repository license)",
+    "rows": 7043,
+    "features": [
+      "gender",
+      "SeniorCitizen",
+      "Partner",
+      "Dependents",
+      "tenure",
+      "PhoneService",
+      "MultipleLines",
+      "InternetService",
+      "OnlineSecurity",
+      "OnlineBackup",
+      "DeviceProtection",
+      "TechSupport",
+      "StreamingTV",
+      "StreamingMovies",
+      "Contract",
+      "PaperlessBilling",
+      "PaymentMethod",
+      "MonthlyCharges",
+      "TotalCharges"
+    ],
+    "identifier_columns_removed": [
+      "customerID"
+    ],
+    "target_column": "Churn",
+    "class_counts": {
+      "no_churn": 5174,
+      "churn": 1869
+    },
+    "missing_feature_values": 11
+  },
+  "split": {
+    "train_rows": 5634,
+    "test_rows": 1409,
+    "test_fraction": 0.2,
+    "stratified": true,
+    "random_state": 42
+  },
+  "cross_validation": {
+    "folds": 5,
+    "stratified": true,
+    "shuffle": true,
+    "random_state": 42,
+    "training_only": true
+  },
+  "selection": {
+    "metric": "roc_auc",
+    "selected_model": "Gradient Boosting",
+    "candidate_cv": {
+      "Logistic Regression": {
+        "cross_validation": {
+          "accuracy": {
+            "mean": 0.7481378279939669,
+            "std": 0.017114291501878806
+          },
+          "precision": {
+            "mean": 0.5164818566895508,
+            "std": 0.021131898052980106
+          },
+          "recall": {
+            "mean": 0.8013377926421403,
+            "std": 0.04241034778367187
+          },
+          "f1": {
+            "mean": 0.6279272719115523,
+            "std": 0.025966592215312896
+          },
+          "roc_auc": {
+            "mean": 0.8459495012172488,
+            "std": 0.013840114146725764
+          }
+        }
+      },
+      "Decision Tree": {
+        "cross_validation": {
+          "accuracy": {
+            "mean": 0.7405052159098252,
+            "std": 0.007779870248493955
+          },
+          "precision": {
+            "mean": 0.5115333552282488,
+            "std": 0.01558679225529881
+          },
+          "recall": {
+            "mean": 0.4996655518394649,
+            "std": 0.023837497901278194
+          },
+          "f1": {
+            "mean": 0.5052742888989175,
+            "std": 0.015659681476572526
+          },
+          "roc_auc": {
+            "mean": 0.6638312856737916,
+            "std": 0.010213009987207162
+          }
+        }
+      },
+      "Random Forest": {
+        "cross_validation": {
+          "accuracy": {
+            "mean": 0.7864769322664583,
+            "std": 0.012311986977309428
+          },
+          "precision": {
+            "mean": 0.6309691215585516,
+            "std": 0.0324669498841812
+          },
+          "recall": {
+            "mean": 0.47157190635451507,
+            "std": 0.027579301843596395
+          },
+          "f1": {
+            "mean": 0.5395115429176098,
+            "std": 0.026985724378724006
+          },
+          "roc_auc": {
+            "mean": 0.8209998782663319,
+            "std": 0.014092296295398446
+          }
+        }
+      },
+      "Gradient Boosting": {
+        "cross_validation": {
+          "accuracy": {
+            "mean": 0.8033396322464424,
+            "std": 0.012301741973121751
+          },
+          "precision": {
+            "mean": 0.660565829433426,
+            "std": 0.03225668695400204
+          },
+          "recall": {
+            "mean": 0.5337792642140469,
+            "std": 0.026185390141890797
+          },
+          "f1": {
+            "mean": 0.5902001258679758,
+            "std": 0.025334337998232804
+          },
+          "roc_auc": {
+            "mean": 0.8477686288020061,
+            "std": 0.013662629825568874
+          }
+        }
+      }
+    }
+  },
+  "test_metrics": {
+    "accuracy": 0.8062455642299503,
+    "precision": 0.6735395189003437,
+    "recall": 0.5240641711229946,
+    "f1": 0.5894736842105263,
+    "roc_auc": 0.8433620088351547,
+    "confusion_matrix": {
+      "labels": [
+        0,
+        1
+      ],
+      "matrix": [
+        [
+          940,
+          95
+        ],
+        [
+          178,
+          196
+        ]
+      ],
+      "true_negative": 940,
+      "false_positive": 95,
+      "false_negative": 178,
+      "true_positive": 196
+    }
+  },
+  "explainability": {
+    "method": "Permutation importance on the untouched test set using ROC-AUC decrease",
+    "features": [
+      {
+        "feature": "Contract",
+        "importance_mean": 0.07336032963910208,
+        "importance_std": 0.0057354636389039485
+      },
+      {
+        "feature": "tenure",
+        "importance_mean": 0.04403859567542431,
+        "importance_std": 0.003145952791417446
+      },
+      {
+        "feature": "TotalCharges",
+        "importance_mean": 0.012066702833966348,
+        "importance_std": 0.0038777728638353655
+      },
+      {
+        "feature": "MonthlyCharges",
+        "importance_mean": 0.011124932186313274,
+        "importance_std": 0.003413379611998057
+      },
+      {
+        "feature": "InternetService",
+        "importance_mean": 0.008645405461262268,
+        "importance_std": 0.0037194484231322933
+      },
+      {
+        "feature": "TechSupport",
+        "importance_mean": 0.0083572295848511,
+        "importance_std": 0.002466130015369831
+      },
+      {
+        "feature": "OnlineSecurity",
+        "importance_mean": 0.006667054173448095,
+        "importance_std": 0.001523016819311872
+      },
+      {
+        "feature": "MultipleLines",
+        "importance_mean": 0.0040143119171252685,
+        "importance_std": 0.002100792947241138
+      },
+      {
+        "feature": "PaymentMethod",
+        "importance_mean": 0.002875558655609833,
+        "importance_std": 0.0011472655548204326
+      },
+      {
+        "feature": "PaperlessBilling",
+        "importance_mean": 0.002432638404505416,
+        "importance_std": 0.0015758031067442614
+      },
+      {
+        "feature": "SeniorCitizen",
+        "importance_mean": 0.002290035908961785,
+        "importance_std": 0.000945124979498963
+      },
+      {
+        "feature": "StreamingMovies",
+        "importance_mean": 0.0018549949624119045,
+        "importance_std": 0.0007975748652939236
+      },
+      {
+        "feature": "PhoneService",
+        "importance_mean": 0.0002632462734764807,
+        "importance_std": 0.00011968294000189492
+      },
+      {
+        "feature": "Dependents",
+        "importance_mean": 4.77925030355153e-05,
+        "importance_std": 0.00041727081768183264
+      },
+      {
+        "feature": "OnlineBackup",
+        "importance_mean": 3.358392105246022e-06,
+        "importance_std": 0.0013691278938356203
+      },
+      {
+        "feature": "gender",
+        "importance_mean": -2.7254643622887097e-05,
+        "importance_std": 0.0002836776970173582
+      },
+      {
+        "feature": "Partner",
+        "importance_mean": -0.0001800614844092552,
+        "importance_std": 0.00010637153299652904
+      },
+      {
+        "feature": "DeviceProtection",
+        "importance_mean": -0.0006006355111214057,
+        "importance_std": 0.00035609837462298227
+      },
+      {
+        "feature": "StreamingTV",
+        "importance_mean": -0.0007133999844997185,
+        "importance_std": 0.0009193372872683519
+      }
+    ],
+    "caveat": "Associations describe this benchmark; they are not causal effects or merchant-specific explanations."
+  },
+  "model_artifact": "artifacts/churn_model.joblib",
+  "generated_at_utc": "2026-12-04T17:00:57.163658+00:00"
+}
