@@ -76,6 +76,19 @@ class PredictionApiTests(TestCase):
         self.assertFalse(set(SAMPLE_CUSTOMER) & stored_fields)
         self.assertEqual(record.churn_probability, Decimal(str(response.data["churn_probability"])).quantize(Decimal("0.000001")))
 
+    def test_basic_auth_can_predict_and_read_history(self):
+        import base64
+
+        credentials = base64.b64encode(b"analyst:test-password").decode("ascii")
+        self.client.credentials(HTTP_AUTHORIZATION=f"Basic {credentials}")
+
+        prediction = self.client.post("/api/predict/", SAMPLE_CUSTOMER, format="json")
+        self.assertEqual(prediction.status_code, 201, prediction.data)
+        history = self.client.get("/api/predictions/")
+        self.assertEqual(history.status_code, 200, history.data)
+        self.assertEqual(history.data["count"], 1)
+        self.assertEqual(history.data["results"][0]["id"], prediction.data["prediction_id"])
+
     def test_prediction_requires_authentication(self):
         response = self.client.post("/api/predict/", SAMPLE_CUSTOMER, format="json")
         self.assertEqual(response.status_code, 401)
