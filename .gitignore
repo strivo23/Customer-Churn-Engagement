@@ -12,6 +12,16 @@ dist
 dist-ssr
 *.local
 
+# Environment secrets and Python-generated artifacts
+.env
+.env.*
+!.env.example
+*.sqlite3
+__pycache__/
+*.py[cod]
+backend-django/.venv/
+backend-django/venv/
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
