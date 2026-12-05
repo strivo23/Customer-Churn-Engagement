@@ -11,6 +11,7 @@ from django.test import TestCase, override_settings
 from rest_framework.test import APIClient
 
 from churn_ml.predict import clear_model_cache, load_model
+from churn_ml.explain import clear_explanation_cache
 
 from .models import PredictionRecord
 
@@ -44,6 +45,7 @@ class PredictionApiTests(TestCase):
 
     def setUp(self):
         clear_model_cache()
+        clear_explanation_cache()
         self.client = APIClient()
         user_model = get_user_model()
         self.user = user_model.objects.create_user(username="analyst", password="test-password")
@@ -51,6 +53,7 @@ class PredictionApiTests(TestCase):
 
     def tearDown(self):
         clear_model_cache()
+        clear_explanation_cache()
 
     def authenticate(self):
         self.client.force_authenticate(user=self.user)
@@ -69,6 +72,9 @@ class PredictionApiTests(TestCase):
         self.assertIn(response.data["predicted_label"], ("Churn", "No Churn"))
         self.assertEqual(response.data["model_name"], "Gradient Boosting")
         self.assertEqual(response.data["decision_threshold"], 0.5)
+        self.assertTrue(response.data["explanation"]["available"])
+        self.assertEqual(response.data["explanation"]["output_scale"], "raw_log_odds")
+        self.assertLessEqual(len(response.data["explanation"]["contributions"]), 6)
 
         record = PredictionRecord.objects.get(pk=response.data["prediction_id"])
         self.assertEqual(record.user, self.user)
@@ -149,6 +155,16 @@ class PredictionApiTests(TestCase):
                 response = self.client.post("/api/predict/", SAMPLE_CUSTOMER, format="json")
         self.assertEqual(response.status_code, 503)
         self.assertEqual(response.data["error"]["code"], "model_unavailable")
+
+    def test_missing_explanation_metadata_does_not_block_prediction(self):
+        self.authenticate()
+        with TemporaryDirectory() as temp_dir:
+            with override_settings(CHURN_EXPLANATION_PATH=Path(temp_dir) / "missing.json"):
+                response = self.client.post("/api/predict/", SAMPLE_CUSTOMER, format="json")
+        self.assertEqual(response.status_code, 201, response.data)
+        self.assertIn("churn_probability", response.data)
+        self.assertEqual(response.data["explanation"]["available"], False)
+        self.assertEqual(response.data["explanation"]["code"], "explanation_unavailable")
 
     def test_database_failure_during_history_write_returns_service_error(self):
         self.authenticate()

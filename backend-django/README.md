@@ -30,7 +30,7 @@ Never put a production password in shell history or commit `.env`. In production
 
 | Method and route | Access | Purpose |
 | --- | --- | --- |
-| `POST /api/predict/` | Authenticated | Validate an IBM feature payload, call the saved model, and store result metadata. |
+| `POST /api/predict/` | Authenticated | Validate IBM Telco fields, call the saved model, return an optional SHAP explanation, and store result metadata only. |
 | `GET /api/predictions/?page=1&page_size=20` | Authenticated | Return only the current user's paginated prediction history. Page size is capped at 100. |
 | `GET /api/health/` | Public | Check that the API process can execute a simple database query. |
 
@@ -80,11 +80,31 @@ Successful response (`201 Created`; the score below was calculated from the Phas
   "predicted_class": 0,
   "predicted_label": "No Churn",
   "model_name": "Gradient Boosting",
-  "decision_threshold": 0.5
+  "decision_threshold": 0.5,
+  "explanation": {
+    "available": true,
+    "method": "Tree SHAP",
+    "output_scale": "raw_log_odds",
+    "baseline_value": -1.5629862486004005,
+    "model_score": -1.561666063521202,
+    "contributions": [
+      {"feature": "Contract", "direction": "toward_churn", "value": 0.635707862724186},
+      {"feature": "OnlineSecurity", "direction": "toward_churn", "value": 0.23174035656840672},
+      {"feature": "PaymentMethod", "direction": "toward_churn", "value": 0.1605981863311157},
+      {"feature": "MonthlyCharges", "direction": "away_from_churn", "value": -0.7025124344576728},
+      {"feature": "InternetService", "direction": "away_from_churn", "value": -0.37148228387869936},
+      {"feature": "MultipleLines", "direction": "away_from_churn", "value": -0.1567668994563309}
+    ],
+    "remaining_contribution": 0.20403539724819342,
+    "remaining_feature_count": 13,
+    "caveat": "SHAP shows how fields contributed to this model score; it does not show causes and is not merchant-specific."
+  }
 }
 ```
 
-The database assigns `prediction_id` at request time. Other payloads can produce different scores.
+The database assigns `prediction_id` at request time. The explanation values above were calculated for the example request against the committed Phase 1 artifact. The baseline plus displayed fields plus combined remaining contribution equals the model score within floating-point tolerance. The raw model score is in log-odds units, not probability or percentage points; `churn_probability` is the model probability. These associations describe IBM Telco model behavior, not causes, retention advice or merchant behavior.
+
+If the explanation metadata is missing, incompatible or SHAP cannot load, the prediction still returns with `explanation.available=false`, a safe code/message, and no factor list. Customer features and explanation payloads are not stored; the prediction history schema is unchanged.
 
 ## History response
 
@@ -150,16 +170,18 @@ The automated suite covers the actual saved model, validation, authentication, p
 - `predictions/migrations/0001_initial.py` creates that table and index.
 - `predictions/serializers.py` validates the 19 IBM fields and shapes history responses; unsupported keys are rejected.
 - `predictions/services.py` is the adapter to the Phase 1 `predict_customer()` function and does not train.
+- `predictions/views.py` returns SHAP factors with the prediction response when the trusted model and metadata are compatible; explanation failure does not block a prediction.
 - `predictions/views.py` implements prediction recording, user-scoped history, and database health checks.
 - `predictions/pagination.py` caps history page sizes.
 - `predictions/urls.py` maps the three public API routes.
 - `predictions/tests.py` covers API behavior and expected failure conditions.
 - `.env.example` documents configuration keys; `.gitignore` protects local secrets, databases, environments, and logs.
 - `requirements.txt` lists Django/database dependencies and pins NumPy, pandas, scikit-learn, and Joblib to the versions used to create the saved Phase 1 model artifact.
+- `ml_pipeline/src/churn_ml/explain.py` loads a cached TreeExplainer and maps transformed one-hot columns to original Telco fields; `ml_pipeline/artifacts/shap_explainer.json` contains only compatibility metadata and the baseline.
 
 ## Scope and limitations
 
-The IBM dataset describes telecom customers. API scores are telecom benchmark predictions and must not be represented as merchant churn estimates. The history table retains no customer input features; callers are responsible for sending data they are allowed to process. Production PostgreSQL connectivity, credentials, deployment TLS, and identity-provider integration must be configured by the deployer. This phase does not add React integration, PyTorch, or SHAP.
+The IBM dataset describes telecom customers. API scores and explanations are telecom benchmark outputs and must not be represented as merchant churn estimates. SHAP values are model associations, not causes. The history table retains no customer input features or explanation payloads; callers are responsible for sending data they are allowed to process. Production PostgreSQL connectivity, credentials, deployment TLS, and identity-provider integration must be configured by the deployer.
 
 ## PostgreSQL integration in CI
 

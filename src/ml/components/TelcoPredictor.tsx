@@ -3,6 +3,7 @@ import { AlertCircle, BrainCircuit, RotateCcw } from 'lucide-react';
 import { ApiClientError, predictCustomer } from '../apiClient';
 import { createEmptyTelcoForm, interpretPrediction, TELCO_FIELD_GROUPS, validateTelcoForm } from '../telcoValidation';
 import type { PredictionResponse, TelcoCustomerInput, TelcoFormValues } from '../telcoTypes';
+import PredictionExplanation from './PredictionExplanation';
 
 interface TelcoPredictorProps {
   authorization: string | null;
@@ -64,6 +65,7 @@ export default function TelcoPredictor({ authorization, onSignIn, onUnauthorized
     {result && <section className="ml-result" aria-live="polite"><div className="ml-result-title"><div><span className="ml-eyebrow">IBM TELCO BENCHMARK RESULT</span><h2>{result.predicted_label}</h2></div><span className={`ml-class-badge ${result.predicted_class ? 'high' : 'low'}`}>{result.predicted_class ? 'Churn' : 'No Churn'}</span></div>
       <div className="ml-result-metrics"><div><span>Churn probability</span><strong>{(result.churn_probability * 100).toFixed(1)}%</strong></div><div><span>Decision threshold</span><strong>{(result.decision_threshold * 100).toFixed(1)}%</strong></div><div><span>Model</span><strong>{result.model_name}</strong></div></div>
       <p>{interpretPrediction(result)}</p><small>Prediction record #{result.prediction_id}. This result applies only to the submitted IBM Telco profile.</small>
+      <PredictionExplanation explanation={result.explanation} />
     </section>}
   </div>;
 }

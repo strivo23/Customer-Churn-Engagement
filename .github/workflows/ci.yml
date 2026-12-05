@@ -2,9 +2,9 @@ name: Application CI
 
 on:
   push:
-    branches: [codex/churn-phase3.5-hardening, codex/churn-phase4-pytorch]
+    branches: [codex/churn-phase3.5-hardening, codex/churn-phase4-pytorch, codex/churn-phase5-shap]
   pull_request:
-    branches: [codex/churn-phase3-frontend, codex/churn-phase3.5-hardening]
+    branches: [codex/churn-phase3-frontend, codex/churn-phase3.5-hardening, codex/churn-phase4-pytorch]
   workflow_dispatch:
 
 jobs:

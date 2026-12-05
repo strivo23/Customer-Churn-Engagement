@@ -1,6 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiClientError, createBasicAuthorization, getPredictionHistory, predictCustomer, signIn } from './apiClient';
 import { createEmptyTelcoForm, interpretPrediction, TELCO_FEATURE_NAMES, validateTelcoForm } from './telcoValidation';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { createElement } from 'react';
+import PredictionExplanation from './components/PredictionExplanation';
 
 const baseUrl = 'http://127.0.0.1:8000';
 const validForm = () => ({
@@ -10,7 +13,16 @@ const validForm = () => ({
   StreamingMovies: 'No', Contract: 'One year', PaperlessBilling: 'Yes',
   PaymentMethod: 'Electronic check', MonthlyCharges: '70.25', TotalCharges: '',
 });
-const prediction = { prediction_id: 17, churn_probability: 0.74, predicted_class: 1 as const, predicted_label: 'Churn' as const, model_name: 'Gradient Boosting', decision_threshold: 0.5 };
+const explanation = {
+  available: true as const, method: 'Tree SHAP', output_scale: 'raw_log_odds' as const,
+  baseline_value: -1.56, model_score: 0.12,
+  contributions: [
+    { feature: 'Contract' as const, direction: 'toward_churn' as const, value: 0.84 },
+    { feature: 'tenure' as const, direction: 'away_from_churn' as const, value: -0.21 },
+  ], remaining_contribution: 1.05, remaining_feature_count: 17,
+  caveat: 'Not causal and not merchant-specific.',
+};
+const prediction = { prediction_id: 17, churn_probability: 0.74, predicted_class: 1 as const, predicted_label: 'Churn' as const, model_name: 'Gradient Boosting', decision_threshold: 0.5, explanation };
 
 beforeEach(() => vi.stubGlobal('fetch', vi.fn()));
 afterEach(() => vi.unstubAllGlobals());
@@ -41,6 +53,22 @@ describe('Telco form contract', () => {
   it('explains the predicted class using only the supplied threshold', () => {
     expect(interpretPrediction(prediction)).toContain('74.0%');
     expect(interpretPrediction(prediction)).toContain('50.0% decision threshold');
+  });
+  it('renders accessible SHAP factors with scale and non-causal Telco context', () => {
+    const markup = renderToStaticMarkup(createElement(PredictionExplanation, { explanation }));
+    expect(markup).toContain('What influenced this score');
+    expect(markup).toContain('Contract term');
+    expect(markup).toContain('Moves toward churn');
+    expect(markup).toContain('Months with provider');
+    expect(markup).toContain('Moves away from churn');
+    expect(markup).toContain('Baseline log-odds');
+    expect(markup).toContain('not causes');
+    expect(markup).toContain('merchant-specific insights');
+  });
+  it('renders a safe explanation-unavailable state without blocking results', () => {
+    const unavailable = { available: false as const, code: 'explanation_unavailable', message: 'Prediction factors are temporarily unavailable.' };
+    const markup = renderToStaticMarkup(createElement(PredictionExplanation, { explanation: unavailable }));
+    expect(markup).toContain('Prediction factors are temporarily unavailable.');
   });
 });
 

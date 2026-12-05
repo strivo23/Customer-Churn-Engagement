@@ -125,6 +125,12 @@ CHURN_MODEL_PATH = Path(
         str(REPOSITORY_ROOT / "ml_pipeline" / "artifacts" / "churn_model.joblib"),
     )
 ).expanduser()
+CHURN_EXPLANATION_PATH = Path(
+    os.getenv(
+        "CHURN_EXPLANATION_PATH",
+        str(REPOSITORY_ROOT / "ml_pipeline" / "artifacts" / "shap_explainer.json"),
+    )
+).expanduser()
 
 LANGUAGE_CODE = "en-us"
 TIME_ZONE = "UTC"
