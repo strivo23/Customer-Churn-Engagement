@@ -28,7 +28,34 @@ export interface PredictionResponse {
   predicted_label: 'No Churn' | 'Churn';
   model_name: string;
   decision_threshold: number;
+  explanation?: PredictionExplanation;
 }
+
+export interface ExplanationContribution {
+  feature: TelcoFeatureName;
+  direction: 'toward_churn' | 'away_from_churn';
+  value: number;
+}
+
+export interface AvailablePredictionExplanation {
+  available: true;
+  method: 'Tree SHAP' | string;
+  output_scale: 'raw_log_odds';
+  baseline_value: number;
+  model_score: number;
+  contributions: ExplanationContribution[];
+  remaining_contribution: number;
+  remaining_feature_count: number;
+  caveat: string;
+}
+
+export interface UnavailablePredictionExplanation {
+  available: false;
+  code: 'explanation_unavailable' | string;
+  message: string;
+}
+
+export type PredictionExplanation = AvailablePredictionExplanation | UnavailablePredictionExplanation;
 
 export interface PredictionHistoryItem {
   id: number;

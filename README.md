@@ -68,3 +68,7 @@ Affected advisory groups were Vite/`launch-editor` command handling and dev-serv
 ## Optional PyTorch model experiment
 
 The existing Gradient Boosting model remains the production API model. The separate PyTorch MLP is an exploratory comparison on the same IBM Telco holdout; details, actual metrics, artifacts, and reproduction steps are in [`ml_pipeline/README.md`](ml_pipeline/README.md). To run it, install `ml_pipeline/requirements-pytorch.txt` and execute `python ml_pipeline/train_pytorch.py`. It does not change the React or Django prediction flow.
+
+## Individual model explanations
+
+The Telco prediction response includes optional Tree SHAP factors for the saved Gradient Boosting model. The predictor groups encoded categories back into IBM Telco field names and labels the score as log-odds. Contributions describe model behavior for this benchmark; they are not causes, interventions, or merchant insights. Missing or incompatible SHAP metadata does not block the underlying prediction. Explanation details and reproduction steps are in [`ml_pipeline/README.md`](ml_pipeline/README.md) and [`backend-django/README.md`](backend-django/README.md).

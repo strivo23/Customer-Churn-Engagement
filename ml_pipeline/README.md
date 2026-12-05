@@ -57,10 +57,14 @@ All results are empirical output of the training script. No accuracy values are 
 - `src/churn_ml/data.py` validates the dataset, drops identifiers, parses a numeric field, and builds leakage-safe imputing/encoding/scaling preprocessing.
 - `src/churn_ml/training.py` builds candidates, cross-validates, selects by CV ROC-AUC, evaluates the holdout, calculates permutation importance, and saves the Joblib artifact, JSON metrics and plot.
 - `src/churn_ml/predict.py` loads and validates the saved model and predicts one labelled-schema customer input.
+- `src/churn_ml/explain.py` runs cached Tree SHAP explanations for the fitted Gradient Boosting model, validates the transformed-feature schema and groups one-hot columns back into the original Telco fields.
+- `build_shap_artifact.py` creates small JSON compatibility metadata from the saved model; it does not train or modify the model.
+- `artifacts/shap_explainer.json` records the saved model hash, 45 transformed feature names, their 19 original field names, SHAP version and baseline. It contains no customer-level rows or explanation payloads.
 - `src/churn_ml/__init__.py` exposes the prediction helper.
 - `train.py` runs the pipeline with repository-relative data and artifact paths.
 - `tests/conftest.py` adds the package source folder for tests.
 - `tests/test_pipeline.py` covers preprocessing, prediction, invalid inputs, and artifact loading.
+- `tests/test_explain.py` checks additive-score consistency, field grouping, invalid merchant features and metadata compatibility.
 - `src/churn_ml/pytorch_model.py` defines the MLP, safe weights-only checkpoint loading, and reusable probability scoring.
 - `src/churn_ml/pytorch_training.py` fits training-only preprocessing, trains with validation early stopping, evaluates both models on the same holdout, and saves comparison artifacts.
 - `train_pytorch.py` is the command-line entry point for the optional experiment.
@@ -76,8 +80,11 @@ python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -r ml_pipeline/requirements.txt
 python ml_pipeline/train.py
+python ml_pipeline/build_shap_artifact.py
 python -m pytest ml_pipeline/tests -q
 ```
+
+The Phase 1 model and its evaluation results are preserved. Run `build_shap_artifact.py` after installing the pinned SHAP dependency to regenerate compatibility metadata if the trusted model artifact changes.
 
 To score one IBM-schema input after training:
 
@@ -117,6 +124,23 @@ The exact values, candidate CV statistics, class counts, split, confusion matrix
 - This benchmark is small and from one fictional telecom provider. The train/test split is a single random split, not a time-based production simulation.
 - Permutation importance can be misleading with correlated features and describes association, not cause. It is global and does not explain an individual prediction.
 - Threshold 0.5 is a baseline, not a business-optimal retention threshold. Threshold calibration, probability calibration, fairness review, temporal validation, drift monitoring, and labelled merchant outcome collection are future work.
+
+## Phase 5: individual SHAP explanations
+
+The prediction API also calculates a local explanation for the saved Gradient Boosting pipeline. It transforms the 19 raw IBM inputs with the **preprocessing already inside the saved pipeline**, then applies `shap.TreeExplainer` to the fitted tree ensemble. The explainer uses `tree_path_dependent` SHAP values: the fitted trees' recorded training-path counts provide the reference distribution, so a separate customer-row background file is not needed. The original evaluation JSON, Gradient Boosting model and optional PyTorch artifacts are not changed.
+
+The explained output is the estimator's raw binary-classification score (log-odds for this Gradient Boosting model), **not churn probability or percentage points**. The saved baseline is the expected model score from Tree SHAP. Baseline plus all grouped field contributions equals the model score; the API returns up to the three strongest positive and three strongest negative fields plus one combined contribution for the remaining fields. Positive values move the score toward churn and negative values move it away. Categorical one-hot columns are summed back into their original field, so encoded `Contract` categories become one `Contract` contribution.
+
+SHAP describes how the model combines benchmark fields for an individual prediction. It does not show that a field caused churn, suggest an intervention, or describe merchant behavior. The React explanation is explicitly marked as an IBM Telco benchmark explanation. No input values or SHAP payloads are stored in prediction history.
+
+The JSON metadata is checked against a SHA-256 hash of the configured trusted model plus its transformed feature names, original field mapping, baseline and output scale. Django caches the constructed TreeExplainer per model/metadata path for the worker lifetime. If SHAP, the model, or metadata is missing or incompatible, the prediction still succeeds and the API returns `available: false` for the explanation. Restart workers after replacing model or metadata files. SHAP adds CPU work to each prediction; request scoring is still much smaller than retraining, but latency should be measured before scaling up request volume. One-hot grouping is additive, though it intentionally hides the separate category-level values from the UI.
+
+To rebuild metadata after a controlled model update, run from the repository root:
+
+```powershell
+python -m pip install -r backend-django/requirements.txt
+python ml_pipeline/build_shap_artifact.py
+```
 
 
 ## Phase 4: optional PyTorch experiment

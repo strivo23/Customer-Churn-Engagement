@@ -10,7 +10,7 @@ from rest_framework.views import APIView
 
 from .models import PredictionRecord
 from .serializers import CustomerFeaturesSerializer, PredictionRecordSerializer
-from .services import ModelUnavailableError, predict_telco_customer
+from .services import ExplanationUnavailableError, ModelUnavailableError, explain_telco_customer, predict_telco_customer
 
 logger = logging.getLogger(__name__)
 
@@ -32,6 +32,16 @@ class PredictionView(APIView):
                 {"error": {"code": "model_unavailable", "message": "The prediction model is unavailable."}},
                 status=status.HTTP_503_SERVICE_UNAVAILABLE,
             )
+
+        try:
+            explanation = explain_telco_customer(serializer.validated_data)
+        except ExplanationUnavailableError:
+            logger.warning("SHAP explanation is unavailable; prediction will be returned without factors.")
+            explanation = {
+                "available": False,
+                "code": "explanation_unavailable",
+                "message": "Prediction factors are temporarily unavailable.",
+            }
 
         try:
             record = PredictionRecord.objects.create(
@@ -57,6 +67,7 @@ class PredictionView(APIView):
                 "predicted_label": result["predicted_label"],
                 "model_name": result["model"],
                 "decision_threshold": result["threshold"],
+                "explanation": explanation,
             },
             status=status.HTTP_201_CREATED,
         )

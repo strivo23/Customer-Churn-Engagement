@@ -1,4 +1,4 @@
-# Churn Shield architecture — Phases 1–3
+# Churn Shield architecture — Phases 1–5
 
 ## Workflows remain separate
 
@@ -16,9 +16,10 @@ React Telco form
 POST /api/predict/
     │ Django serializer validates fields and choices
     │ cached Phase 1 churn_ml.predict_customer() artifact
+    │ cached Tree SHAP explains the raw model score (best effort)
     │ record stores outcome metadata and authenticated owner only
     ▼
-Prediction response → result panel
+Prediction response + optional SHAP fields → result/explanation panel
 
 Prediction History → GET /api/predictions/?page=N&page_size=20
     → Django filters records by request.user → paginated table
@@ -34,6 +35,7 @@ Sign-in checks credentials by requesting the protected history endpoint. The UI 
 - `src/ml/apiClient.ts`: Basic header construction, safe transport check, API calls, and understandable HTTP/network errors.
 - `src/ml/components/SignInDialog.tsx`: username/password dialog; password is cleared after successful sign-in.
 - `src/ml/components/TelcoPredictor.tsx`: 19-field form, submit/loading/error states, and benchmark result display.
+- `src/ml/components/PredictionExplanation.tsx`: accessible positive/negative IBM Telco model factors, baseline, score scale, and limitations.
 - `src/ml/components/PredictionHistory.tsx`: paginated history table; server returns only the current user's rows.
 - `src/ml/ml.css`: responsive additions styled with the existing design tokens; it does not replace merchant dashboard styles.
 - `src/ml/telcoFrontend.test.ts`: form-contract, separation, API, authentication, error and history tests.
@@ -71,3 +73,9 @@ HTTP Basic credentials are only Base64 encoded, not encrypted. The frontend bloc
 `ml_pipeline/src/churn_ml/pytorch_training.py` implements a two-hidden-layer PyTorch classifier as an offline experiment. It recreates the seed-42 outer split used in Phase 1, fits the preprocessing only on the inner training subset, uses validation loss for early stopping, and scores both the saved Phase 1 Gradient Boosting pipeline and the MLP on the same 1,409-row holdout. Since Gradient Boosting has already been scored on this holdout, the comparison is explicitly exploratory. `ml_pipeline/artifacts/evaluation.json` is not changed.
 
 Weights, preprocessing, feature schema, training configuration, loss history/chart, and comparison metrics live in `ml_pipeline/artifacts/pytorch_nn/`. The model reloader uses `torch.load(..., weights_only=True)` for a tensor-only state dictionary. It separately loads the trusted Joblib preprocessing file. Django still serves only the original Gradient Boosting artifact; no PyTorch code enters API requests. Setup, concepts, measured results, safe reload instructions, and limitations are in [`ml_pipeline/README.md`](../ml_pipeline/README.md).
+
+## Phase 5 individual SHAP explanations
+
+`POST /api/predict/` now adds a best-effort Tree SHAP explanation for the existing saved Gradient Boosting pipeline. `ml_pipeline/src/churn_ml/explain.py` transforms IBM Telco inputs with the fitted preprocessing pipeline, explains the tree model in raw score space, then sums one-hot category effects into their original field. Its explanation metadata artifact is matched to the model by hash and feature schema, and the constructed explainer is cached per worker. If SHAP or compatible metadata is unavailable, the prediction is still returned with `explanation.available=false`. Model inputs and explanation output are not saved to the database.
+
+The baseline plus all field contributions add to the raw model score (log-odds); probability is a separate model output. The UI shows up to three influential factors in each direction and combines the rest. SHAP values report how the saved model used these IBM Telco benchmark fields. They do not show causes or merchant-specific information. SHAP adds CPU work to prediction requests, so serving latency should be measured before increasing traffic.
