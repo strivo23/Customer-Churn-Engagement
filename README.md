@@ -1,6 +1,6 @@
 # Customer Churn Shield
 
-A React dashboard with three destinations and separate merchant and Telco workflows:
+A React dashboard with three destinations and separate merchant and Telco workflows, plus an offline PyTorch experiment:
 
 - **Merchant Risk Analytics** continues to use the existing rule-based merchant analytics features.
 - **ML Churn Predictor** submits the 19 IBM Telco benchmark fields to the Django API. These outputs describe the Telco benchmark profile only; merchant dashboard fields are never converted or sent to the model.
@@ -63,3 +63,8 @@ For a PostgreSQL run, set `DB_ENGINE=postgres` and the `POSTGRES_DB`, `POSTGRES_
 The initial `npm audit` found 6 advisories (3 moderate, 3 high) in the lockfile. `npm audit fix` without `--force` moved compatible locked packages to safe versions; it did not change the declared package ranges or use a major-version override. The resolved versions are Vite 8.4.1, Vitest and `@vitest/mocker` 4.1.12, PostCSS 8.5.34, `nanoid` 3.3.20, and `source-map-js` 1.3.0. The audit now reports zero vulnerabilities.
 
 Affected advisory groups were Vite/`launch-editor` command handling and dev-server issues (GHSA-698v-4r3x-3vcv, GHSA-r825-w8mm-5pxw, GHSA-587h-7wmj-h5pm, GHSA-9jrq-w75r-8gcw, GHSA-rq7h-c2jc-7f22); Vitest mocker path traversal and mock-registration code injection (GHSA-82fw-gwwq-j7x9, GHSA-qxg6-89mg-rqv8); `nanoid` zero-size generator looping (GHSA-2v37-7h3g-55p8); PostCSS source-map path handling (GHSA-fxqj-rqcc-2cmp); and `source-map-js` indexed-section denial of service (GHSA-68fv-2mgg-jv7q). Advisory links resolve to the corresponding GitHub Security Advisory records.
+
+
+## Optional PyTorch model experiment
+
+The existing Gradient Boosting model remains the production API model. The separate PyTorch MLP is an exploratory comparison on the same IBM Telco holdout; details, actual metrics, artifacts, and reproduction steps are in [`ml_pipeline/README.md`](ml_pipeline/README.md). To run it, install `ml_pipeline/requirements-pytorch.txt` and execute `python ml_pipeline/train_pytorch.py`. It does not change the React or Django prediction flow.

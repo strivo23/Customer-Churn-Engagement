@@ -2,9 +2,9 @@ name: Application CI
 
 on:
   push:
-    branches: [codex/churn-phase3.5-hardening]
+    branches: [codex/churn-phase3.5-hardening, codex/churn-phase4-pytorch]
   pull_request:
-    branches: [codex/churn-phase3-frontend]
+    branches: [codex/churn-phase3-frontend, codex/churn-phase3.5-hardening]
   workflow_dispatch:
 
 jobs:
@@ -66,8 +66,9 @@ jobs:
           cache-dependency-path: |
             backend-django/requirements.txt
             ml_pipeline/requirements.txt
+            ml_pipeline/requirements-pytorch.txt
       - name: Install backend and ML dependencies
-        run: python -m pip install -r backend-django/requirements.txt -r ml_pipeline/requirements.txt
+        run: python -m pip install -r backend-django/requirements.txt -r ml_pipeline/requirements-pytorch.txt
       - name: Check Django configuration and migrations
         working-directory: backend-django
         run: |

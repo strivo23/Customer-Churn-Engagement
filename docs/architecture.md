@@ -64,3 +64,10 @@ The 2026-12-04 dependency audit initially found 6 advisories, all in development
 ### Remaining security and environment limits
 
 HTTP Basic credentials are only Base64 encoded, not encrypted. The frontend blocks non-loopback HTTP sign-in, but production deployments must still serve the API and frontend over HTTPS, use a private Django secret, turn off debug mode, and set production host/origin allowlists. The API does not yet add login rate limiting or a production identity provider. A local PostgreSQL run requires the developer to configure a database role and connection values. CI uses an isolated disposable PostgreSQL service for that verification.
+
+
+## Phase 4 offline PyTorch experiment
+
+`ml_pipeline/src/churn_ml/pytorch_training.py` implements a two-hidden-layer PyTorch classifier as an offline experiment. It recreates the seed-42 outer split used in Phase 1, fits the preprocessing only on the inner training subset, uses validation loss for early stopping, and scores both the saved Phase 1 Gradient Boosting pipeline and the MLP on the same 1,409-row holdout. Since Gradient Boosting has already been scored on this holdout, the comparison is explicitly exploratory. `ml_pipeline/artifacts/evaluation.json` is not changed.
+
+Weights, preprocessing, feature schema, training configuration, loss history/chart, and comparison metrics live in `ml_pipeline/artifacts/pytorch_nn/`. The model reloader uses `torch.load(..., weights_only=True)` for a tensor-only state dictionary. It separately loads the trusted Joblib preprocessing file. Django still serves only the original Gradient Boosting artifact; no PyTorch code enters API requests. Setup, concepts, measured results, safe reload instructions, and limitations are in [`ml_pipeline/README.md`](../ml_pipeline/README.md).
