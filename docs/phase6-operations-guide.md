@@ -125,7 +125,7 @@ The checked-in demonstration compares 5,634 IBM training rows with the 1,409-row
 
 GitHub Actions runs `backend-django/scripts/benchmark_prediction.py` with 10 warm-up and 100 measured calls per API case against its PostgreSQL service. It measures authenticated DRF APIClient calls with SHAP enabled and with explanation metadata deliberately unavailable, then separately times warm model inference, warm SHAP, and a PostgreSQL result insert. It writes an artifact without feature values or credentials.
 
-This is a sequential in-process request test: it includes Django parsing, authentication, inference, explanation state and database writes, but excludes browser, TCP and concurrent load. The separately measured component latencies are not an exact additive decomposition. Results depend on the CI runner and database placement; they do not represent a production SLA. See the current PR's CI artifact and this guide's final latency table once Actions completes.
+This is a sequential in-process request test: it includes Django parsing, authentication, inference, explanation state and database writes, but excludes browser, TCP and concurrent load. The separately measured component latencies are not an exact additive decomposition. Results depend on the CI runner and database placement; they do not represent a production SLA. The completed benchmark and exact measurements are listed below.
 
 ## Tests and CI
 
@@ -139,7 +139,7 @@ npm audit --audit-level=moderate
 python -m pytest ml_pipeline/tests -q
 ```
 
-From `backend-django/`, run `python manage.py check`, `python manage.py makemigrations --check --dry-run`, and `python manage.py test predictions`. GitHub Actions applies the migration and runs authenticated API/history tests using a PostgreSQL 16 service. It also runs the React API client against a live Django HTTP process backed by that PostgreSQL service, checks production security settings, runs ML/frontend tests, measures API latency, and builds the backend container. PostgreSQL is not silently substituted with SQLite in CI.
+From `backend-django/`, run `python manage.py check`, `python manage.py makemigrations --check --dry-run`, and `python manage.py test predictions`. GitHub Actions applies the migration and runs authenticated API/history tests using a PostgreSQL 16 service. It also runs the React API client against a live Django HTTP process backed by that PostgreSQL service, checks production security settings, runs ML/frontend tests, measures API latency, and builds the backend container. PostgreSQL is not silently substituted with SQLite in CI. In the Phase 6 run, the PostgreSQL Django suite passed 13 tests, the live React API client integration passed 1 test, and the ML suite passed 17 tests. Frontend CI passed 18 tests, build, lint, and npm audit.
 
 ## Deployment safety
 
@@ -162,4 +162,16 @@ HTTP Basic is simple for a demo, but it sends reusable credentials on every requ
 
 ## Measured latency (GitHub Actions)
 
-This section is filled from the artifact produced by the Phase 6 PR workflow after that run finishes. Values must be copied from the JSON artifact; they are not benchmark claims until then.
+The first Phase 6 run completed successfully in [GitHub Actions run 47502387860](https://github.com/strivo23/Customer-Churn-Engagement/actions/runs/47502387860). Its `phase6-latency-47502387860` JSON artifact records the full environment and workload; GitHub retains the artifact for 14 days.
+
+The workload used PostgreSQL 16.16, Python 3.12.16, Django 6.1.4, SHAP 0.49.1, one fixed IBM Telco benchmark profile, 10 warm-up calls, and 100 sequential measured calls per case. API timings use the in-process authenticated DRF APIClient and include serializer validation, model scoring, optional explanation, and database record creation. Percentiles use NumPy's linear interpolation method.
+
+| Measurement | Median (ms) | P95 (ms) | P99 (ms) |
+| --- | ---: | ---: | ---: |
+| Authenticated prediction API, SHAP available | 176.530 | 231.901 | 250.182 |
+| Authenticated prediction API, SHAP metadata unavailable | 175.425 | 199.395 | 211.432 |
+| Warm model inference component | 3.101 | 3.633 | 4.336 |
+| Warm Tree SHAP component | 3.155 | 3.425 | 3.564 |
+| PostgreSQL result insert component | 0.433 | 0.459 | 0.562 |
+
+The component timings were measured separately and are not an exact additive explanation of API timing. This is a sequential and in-process run without browser/network or concurrent-user time; it is not a production SLA or load test. The unavailable-explanation case deliberately points to missing metadata and confirms graceful fallback rather than representing an operational outage frequency.
