@@ -60,11 +60,16 @@ All results are empirical output of the training script. No accuracy values are 
 - `src/churn_ml/explain.py` runs cached Tree SHAP explanations for the fitted Gradient Boosting model, validates the transformed-feature schema and groups one-hot columns back into the original Telco fields.
 - `build_shap_artifact.py` creates small JSON compatibility metadata from the saved model; it does not train or modify the model.
 - `artifacts/shap_explainer.json` records the saved model hash, 45 transformed feature names, their 19 original field names, SHAP version and baseline. It contains no customer-level rows or explanation payloads.
+- `src/churn_ml/drift.py` builds a training-only aggregate reference and compares selected IBM input distributions without retaining row data.
+- `monitor_drift.py` builds a reference, produces an explicitly labeled public-holdout demo, or summarizes an operator-supplied CSV batch.
+- `artifacts/drift_reference.json` contains bin boundaries and counts for three numeric and three categorical reference fields.
+- `artifacts/drift_demo_report.json` compares the public training partition with its public holdout and does not assert production drift.
 - `src/churn_ml/__init__.py` exposes the prediction helper.
 - `train.py` runs the pipeline with repository-relative data and artifact paths.
 - `tests/conftest.py` adds the package source folder for tests.
 - `tests/test_pipeline.py` covers preprocessing, prediction, invalid inputs, and artifact loading.
 - `tests/test_explain.py` checks additive-score consistency, field grouping, invalid merchant features and metadata compatibility.
+- `tests/test_drift.py` checks reproducible reference comparison, aggregate-only reports and the IBM schema boundary.
 - `src/churn_ml/pytorch_model.py` defines the MLP, safe weights-only checkpoint loading, and reusable probability scoring.
 - `src/churn_ml/pytorch_training.py` fits training-only preprocessing, trains with validation early stopping, evaluates both models on the same holdout, and saves comparison artifacts.
 - `train_pytorch.py` is the command-line entry point for the optional experiment.
@@ -81,6 +86,8 @@ python -m venv .venv
 python -m pip install -r ml_pipeline/requirements.txt
 python ml_pipeline/train.py
 python ml_pipeline/build_shap_artifact.py
+python ml_pipeline/monitor_drift.py --build-reference
+python ml_pipeline/monitor_drift.py --demo-holdout --output ml_pipeline/artifacts/drift_demo_report.json
 python -m pytest ml_pipeline/tests -q
 ```
 
@@ -123,7 +130,7 @@ The exact values, candidate CV statistics, class counts, split, confusion matrix
 - The model learns telecom churn associations only; it is not a merchant churn model and does not validate dashboard retention decisions.
 - This benchmark is small and from one fictional telecom provider. The train/test split is a single random split, not a time-based production simulation.
 - Permutation importance can be misleading with correlated features and describes association, not cause. It is global and does not explain an individual prediction.
-- Threshold 0.5 is a baseline, not a business-optimal retention threshold. Threshold calibration, probability calibration, fairness review, temporal validation, drift monitoring, and labelled merchant outcome collection are future work.
+- Threshold 0.5 is a baseline, not a business-optimal retention threshold. Threshold calibration, probability calibration, fairness review, time-based validation, production drift rollout, and labelled merchant outcome collection are future work.
 
 ## Phase 5: individual SHAP explanations
 

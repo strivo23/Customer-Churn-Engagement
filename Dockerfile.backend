@@ -1,0 +1,21 @@
+FROM python:3.12-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    DJANGO_DEBUG=False
+
+WORKDIR /app
+RUN apt-get update \
+    && apt-get install --no-install-recommends -y libgomp1 \
+    && rm -rf /var/lib/apt/lists/*
+COPY backend-django/requirements.txt /tmp/backend-requirements.txt
+RUN python -m pip install --no-cache-dir -r /tmp/backend-requirements.txt
+
+COPY backend-django /app/backend-django
+COPY ml_pipeline/src /app/ml_pipeline/src
+COPY ml_pipeline/artifacts/churn_model.joblib /app/ml_pipeline/artifacts/churn_model.joblib
+COPY ml_pipeline/artifacts/shap_explainer.json /app/ml_pipeline/artifacts/shap_explainer.json
+
+WORKDIR /app/backend-django
+EXPOSE 8000
+CMD ["gunicorn", "config.wsgi:application", "--bind=0.0.0.0:8000", "--workers=2", "--timeout=45"]
