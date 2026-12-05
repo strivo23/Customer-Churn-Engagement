@@ -1,0 +1,171 @@
+{
+  "schema_version": 1,
+  "dataset": "IBM Telco Customer Churn sample",
+  "split": "Stratified 80:20 training partition, random_state=42",
+  "reference_rows": 5634,
+  "feature_columns": [
+    "gender",
+    "SeniorCitizen",
+    "Partner",
+    "Dependents",
+    "tenure",
+    "PhoneService",
+    "MultipleLines",
+    "InternetService",
+    "OnlineSecurity",
+    "OnlineBackup",
+    "DeviceProtection",
+    "TechSupport",
+    "StreamingTV",
+    "StreamingMovies",
+    "Contract",
+    "PaperlessBilling",
+    "PaymentMethod",
+    "MonthlyCharges",
+    "TotalCharges"
+  ],
+  "monitored_numeric_features": {
+    "tenure": {
+      "bin_edges": [
+        null,
+        6.0,
+        20.0,
+        40.0,
+        61.0,
+        null
+      ],
+      "bin_labels": [
+        "bin_1",
+        "bin_2",
+        "bin_3",
+        "bin_4",
+        "bin_5",
+        "<MISSING>"
+      ],
+      "counts": [
+        1082,
+        1161,
+        1130,
+        1130,
+        1131,
+        0
+      ]
+    },
+    "MonthlyCharges": {
+      "bin_edges": [
+        null,
+        25.1,
+        59.0,
+        79.3,
+        94.45,
+        null
+      ],
+      "bin_labels": [
+        "bin_1",
+        "bin_2",
+        "bin_3",
+        "bin_4",
+        "bin_5",
+        "<MISSING>"
+      ],
+      "counts": [
+        1120,
+        1132,
+        1123,
+        1131,
+        1128,
+        0
+      ]
+    },
+    "TotalCharges": {
+      "bin_edges": [
+        null,
+        270.8,
+        943.1,
+        2088.8,
+        4512.7,
+        null
+      ],
+      "bin_labels": [
+        "bin_1",
+        "bin_2",
+        "bin_3",
+        "bin_4",
+        "bin_5",
+        "<MISSING>"
+      ],
+      "counts": [
+        1125,
+        1125,
+        1125,
+        1125,
+        1126,
+        8
+      ]
+    }
+  },
+  "monitored_categorical_features": {
+    "Contract": {
+      "categories": [
+        "Month-to-month",
+        "One year",
+        "Two year",
+        "<MISSING>",
+        "<OTHER>"
+      ],
+      "counts": [
+        3102,
+        1173,
+        1359,
+        0,
+        0
+      ]
+    },
+    "InternetService": {
+      "categories": [
+        "DSL",
+        "Fiber optic",
+        "No",
+        "<MISSING>",
+        "<OTHER>"
+      ],
+      "counts": [
+        1937,
+        2483,
+        1214,
+        0,
+        0
+      ]
+    },
+    "PaymentMethod": {
+      "categories": [
+        "Bank transfer (automatic)",
+        "Credit card (automatic)",
+        "Electronic check",
+        "Mailed check",
+        "<MISSING>",
+        "<OTHER>"
+      ],
+      "counts": [
+        1244,
+        1213,
+        1891,
+        1286,
+        0,
+        0
+      ]
+    }
+  },
+  "thresholds": {
+    "warning": 0.1,
+    "high": 0.25,
+    "numeric_metric": "Population Stability Index (PSI)",
+    "categorical_metric": "Total Variation Distance (TVD)"
+  },
+  "limitations": [
+    "Threshold bands are heuristic alerts and are not calibrated against business outcomes.",
+    "This reference describes one public IBM telecom sample, not a merchant population.",
+    "Drift measures input distribution change; it does not prove model quality loss or causal change.",
+    "Batches smaller than 30 rows are not reported; aggregate files should still be access-controlled."
+  ]
+}

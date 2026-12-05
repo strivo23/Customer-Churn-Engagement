@@ -34,7 +34,7 @@ Never put a production password in shell history or commit `.env`. In production
 | `GET /api/predictions/?page=1&page_size=20` | Authenticated | Return only the current user's paginated prediction history. Page size is capped at 100. |
 | `GET /api/health/` | Public | Check that the API process can execute a simple database query. |
 
-The API uses Django session authentication and HTTP Basic authentication. Use HTTPS for Basic credentials outside local development. Prediction and history endpoints require authentication; history is scoped to the signed-in account. The health endpoint is intentionally public and reveals only a basic available/unavailable state.
+The API uses Django session authentication and HTTP Basic authentication. Use HTTPS for Basic credentials outside local development. Prediction and history endpoints require authentication; history is scoped to the signed-in account. The health endpoint is intentionally public and reveals only a basic available/unavailable state. DRF applies a development throttle of 20 requests per hour to anonymous clients and 60 per hour to signed-in users. Production uses shared Redis cache storage so throttles are consistent across workers.
 
 ## Prediction request
 
@@ -147,7 +147,9 @@ Validation failures use HTTP `400` with a structured `error` object. Missing/unr
 
 CORS allows only the explicit development origins `http://localhost:5173` and `http://127.0.0.1:5173` by default. Set `CORS_ALLOWED_ORIGINS` to a comma-separated list for a deployment; wildcard origins are disabled.
 
-`CHURN_MODEL_PATH` can point to another trusted Joblib file. By default, the API uses `ml_pipeline/artifacts/churn_model.joblib`. Phase 1's `predict_customer()` helper loads that artifact through a process-local cache keyed by absolute path, so concurrent API calls do not deserialize it repeatedly. Restart application workers to load a replaced artifact. Never load a Joblib artifact from an untrusted source. Requests only score; they never call training code.
+`CHURN_MODEL_PATH` can point to another trusted Joblib file. By default, the API uses `ml_pipeline/artifacts/churn_model.joblib`. `CHURN_EXPLANATION_PATH` can point to its matching SHAP metadata; mismatched metadata disables only the explanation. Phase 1's `predict_customer()` helper loads the model through a process-local cache. The TreeExplainer is also process-cached. Restart workers to replace model or explanation files. Never load a Joblib artifact from an untrusted source. Requests only score; they never call training code.
+
+Outside debug/local development, settings require a long secret, explicit non-wildcard `DJANGO_ALLOWED_HOSTS`, PostgreSQL, Redis (`CACHE_REDIS_URL`), and HTTPS CORS origins. HTTPS redirects, secure cookies, HSTS, content-type protection, and frame denial are enabled. Set `DJANGO_TRUST_PROXY_HEADERS=True` only when a trusted proxy overwrites `X-Forwarded-Proto`; the app must not be directly reachable from untrusted clients in that setup. Gunicorn is included for a production WSGI process. The Compose stack at the repo root is a local development demonstration only.
 
 ## Tests and migrations
 
@@ -163,7 +165,7 @@ The automated suite covers the actual saved model, validation, authentication, p
 ## File guide
 
 - `manage.py` adds the Phase 1 package source to Python's import path and runs Django commands.
-- `config/settings.py` reads environment variables, configures SQLite for local/test use or PostgreSQL for deployment, sets explicit CORS origins, and requires authentication by default.
+- `config/settings.py` reads environment variables, configures SQLite for local/test use or PostgreSQL for deployment, enforces secure production settings, configures Redis-backed throttling and explicit CORS origins, and requires authentication by default.
 - `config/urls.py` mounts the API and admin routes; `config/asgi.py` and `config/wsgi.py` are server entry points.
 - `config/exceptions.py` turns expected DRF errors into a stable, structured response.
 - `predictions/models.py` defines the minimal history table. It stores the authenticated owner, probability, class, model, threshold, and time, but no input fields.
@@ -171,12 +173,13 @@ The automated suite covers the actual saved model, validation, authentication, p
 - `predictions/serializers.py` validates the 19 IBM fields and shapes history responses; unsupported keys are rejected.
 - `predictions/services.py` is the adapter to the Phase 1 `predict_customer()` function and does not train.
 - `predictions/views.py` returns SHAP factors with the prediction response when the trusted model and metadata are compatible; explanation failure does not block a prediction.
+- `scripts/benchmark_prediction.py` measures sequential authenticated API latency with SHAP enabled and unavailable, plus warm model, explanation, and PostgreSQL insert components. It refuses SQLite and production settings, deletes temporary records, and omits feature values from the JSON report.
 - `predictions/views.py` implements prediction recording, user-scoped history, and database health checks.
 - `predictions/pagination.py` caps history page sizes.
 - `predictions/urls.py` maps the three public API routes.
 - `predictions/tests.py` covers API behavior and expected failure conditions.
 - `.env.example` documents configuration keys; `.gitignore` protects local secrets, databases, environments, and logs.
-- `requirements.txt` lists Django/database dependencies and pins NumPy, pandas, scikit-learn, and Joblib to the versions used to create the saved Phase 1 model artifact.
+- `requirements.txt` lists Django/database/SHAP/Gunicorn/Redis dependencies and pins NumPy, pandas, scikit-learn, and Joblib to the versions used to create the saved Phase 1 model artifact.
 - `ml_pipeline/src/churn_ml/explain.py` loads a cached TreeExplainer and maps transformed one-hot columns to original Telco fields; `ml_pipeline/artifacts/shap_explainer.json` contains only compatibility metadata and the baseline.
 
 ## Scope and limitations

@@ -2,9 +2,9 @@ name: Application CI
 
 on:
   push:
-    branches: [codex/churn-phase3.5-hardening, codex/churn-phase4-pytorch, codex/churn-phase5-shap]
+    branches: [codex/churn-phase3.5-hardening, codex/churn-phase4-pytorch, codex/churn-phase5-shap, codex/churn-phase6-readiness]
   pull_request:
-    branches: [codex/churn-phase3-frontend, codex/churn-phase3.5-hardening, codex/churn-phase4-pytorch]
+    branches: [codex/churn-phase3-frontend, codex/churn-phase3.5-hardening, codex/churn-phase4-pytorch, codex/churn-phase5-shap]
   workflow_dispatch:
 
 jobs:
@@ -31,7 +31,7 @@ jobs:
         run: npm run lint
 
   backend-and-ml:
-    name: Django and ML tests on PostgreSQL
+    name: React API, Django, and ML tests on PostgreSQL
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -74,11 +74,67 @@ jobs:
         run: |
           python manage.py check
           python manage.py makemigrations --check --dry-run
+      - name: Check production security settings
+        working-directory: backend-django
+        env:
+          DJANGO_DEBUG: "False"
+          DJANGO_SECRET_KEY: "phase-six-ci-only-placeholder-key-0123456789012345678901234567890123456789"
+          DJANGO_ALLOWED_HOSTS: "api.example.test"
+          DB_ENGINE: postgres
+          CACHE_REDIS_URL: redis://127.0.0.1:6379/0
+          CORS_ALLOWED_ORIGINS: https://dashboard.example.test
+        run: python manage.py check --deploy
       - name: Apply migrations to PostgreSQL
         working-directory: backend-django
         run: python manage.py migrate --noinput
       - name: Test authenticated API and backend on PostgreSQL
         working-directory: backend-django
         run: python manage.py test predictions
+      - name: Set up Node.js for live frontend API integration
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Install frontend dependencies for live integration
+        run: npm ci
+      - name: Create ephemeral API integration accounts
+        working-directory: backend-django
+        run: python scripts/create_live_api_test_users.py
+      - name: Start Django API for real HTTP client verification
+        working-directory: backend-django
+        run: |
+          nohup python manage.py runserver --noreload 127.0.0.1:8000 >/tmp/churn-api-e2e.log 2>&1 &
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:8000/api/health/ >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/churn-api-e2e.log
+          exit 1
+      - name: Verify React API client through Django and PostgreSQL
+        env:
+          VITE_API_BASE_URL: http://127.0.0.1:8000
+        run: npm run test:api-integration
       - name: Test ML pipeline
         run: python -m pytest ml_pipeline/tests
+      - name: Measure authenticated API latency on PostgreSQL
+        run: python backend-django/scripts/benchmark_prediction.py --iterations 100 --warmup 10 --output backend-django/artifacts/latency_benchmark.json
+      - name: Upload measured latency report
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase6-latency-${{ github.run_id }}
+          path: backend-django/artifacts/latency_benchmark.json
+          retention-days: 14
+
+  container-build:
+    name: Build reproducible backend image
+    runs-on: ubuntu-latest
+    env:
+      DJANGO_SECRET_KEY: "compose-ci-placeholder-not-for-deployment"
+      POSTGRES_DB: compose_ci
+      POSTGRES_USER: compose_ci
+      POSTGRES_PASSWORD: compose-ci-only-password
+    steps:
+      - uses: actions/checkout@v7
+      - name: Validate Compose configuration
+        run: docker compose config --quiet
+      - name: Build Django/Gunicorn container
+        run: docker compose build backend

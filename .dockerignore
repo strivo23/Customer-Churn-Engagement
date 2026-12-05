@@ -1,0 +1,17 @@
+.git
+.pytest_cache
+node_modules
+dist
+.env
+.env.*
+!.env.example
+**/.env
+**/.venv
+**/venv
+**/__pycache__
+**/*.pyc
+**/*.sqlite3
+ml_pipeline/data
+ml_pipeline/artifacts/*
+!ml_pipeline/artifacts/churn_model.joblib
+!ml_pipeline/artifacts/shap_explainer.json

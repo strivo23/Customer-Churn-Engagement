@@ -1,0 +1,197 @@
+{
+  "report_version": 1,
+  "generated_at_utc": "2026-12-05T08:49:47.954088+00:00",
+  "source_scope": "DEMO ONLY: public IBM Telco stratified holdout; not production data",
+  "production_conclusion": "not_assessed; no production evidence was supplied",
+  "reference_rows": 5634,
+  "comparison_rows": 1409,
+  "thresholds": {
+    "warning": 0.1,
+    "high": 0.25,
+    "numeric_metric": "Population Stability Index (PSI)",
+    "categorical_metric": "Total Variation Distance (TVD)"
+  },
+  "overall_status": "low",
+  "feature_reports": {
+    "tenure": {
+      "type": "numeric",
+      "metric": "psi",
+      "score": 0.0015899297889921447,
+      "status": "low",
+      "reference_counts": [
+        1082,
+        1161,
+        1130,
+        1130,
+        1131,
+        0
+      ],
+      "current_counts": [
+        289,
+        275,
+        285,
+        284,
+        276,
+        0
+      ],
+      "bin_labels": [
+        "bin_1",
+        "bin_2",
+        "bin_3",
+        "bin_4",
+        "bin_5",
+        "<MISSING>"
+      ]
+    },
+    "MonthlyCharges": {
+      "type": "numeric",
+      "metric": "psi",
+      "score": 0.005901886550606031,
+      "status": "low",
+      "reference_counts": [
+        1120,
+        1132,
+        1123,
+        1131,
+        1128,
+        0
+      ],
+      "current_counts": [
+        300,
+        272,
+        312,
+        269,
+        256,
+        0
+      ],
+      "bin_labels": [
+        "bin_1",
+        "bin_2",
+        "bin_3",
+        "bin_4",
+        "bin_5",
+        "<MISSING>"
+      ]
+    },
+    "TotalCharges": {
+      "type": "numeric",
+      "metric": "psi",
+      "score": 0.00441076686603023,
+      "status": "low",
+      "reference_counts": [
+        1125,
+        1125,
+        1125,
+        1125,
+        1126,
+        8
+      ],
+      "current_counts": [
+        295,
+        266,
+        310,
+        271,
+        264,
+        3
+      ],
+      "bin_labels": [
+        "bin_1",
+        "bin_2",
+        "bin_3",
+        "bin_4",
+        "bin_5",
+        "<MISSING>"
+      ]
+    },
+    "Contract": {
+      "type": "categorical",
+      "metric": "total_variation_distance",
+      "score": 0.004716750418023668,
+      "status": "low",
+      "reference_counts": [
+        3102,
+        1173,
+        1359,
+        0,
+        0
+      ],
+      "current_counts": [
+        773,
+        300,
+        336,
+        0,
+        0
+      ],
+      "categories": [
+        "Month-to-month",
+        "One year",
+        "Two year",
+        "<MISSING>",
+        "<OTHER>"
+      ]
+    },
+    "InternetService": {
+      "type": "categorical",
+      "metric": "total_variation_distance",
+      "score": 0.005956183593231778,
+      "status": "low",
+      "reference_counts": [
+        1937,
+        2483,
+        1214,
+        0,
+        0
+      ],
+      "current_counts": [
+        484,
+        613,
+        312,
+        0,
+        0
+      ],
+      "categories": [
+        "DSL",
+        "Fiber optic",
+        "No",
+        "<MISSING>",
+        "<OTHER>"
+      ]
+    },
+    "PaymentMethod": {
+      "type": "categorical",
+      "metric": "total_variation_distance",
+      "score": 0.007885309675109826,
+      "status": "low",
+      "reference_counts": [
+        1244,
+        1213,
+        1891,
+        1286,
+        0,
+        0
+      ],
+      "current_counts": [
+        300,
+        309,
+        474,
+        326,
+        0,
+        0
+      ],
+      "categories": [
+        "Bank transfer (automatic)",
+        "Credit card (automatic)",
+        "Electronic check",
+        "Mailed check",
+        "<MISSING>",
+        "<OTHER>"
+      ]
+    }
+  },
+  "limitations": [
+    "Threshold bands are heuristic alerts and are not calibrated against business outcomes.",
+    "This reference describes one public IBM telecom sample, not a merchant population.",
+    "Drift measures input distribution change; it does not prove model quality loss or causal change.",
+    "Batches smaller than 30 rows are not reported; aggregate files should still be access-controlled."
+  ]
+}

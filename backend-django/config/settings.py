@@ -28,6 +28,11 @@ ALLOWED_HOSTS = [
     for host in os.getenv("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1,testserver").split(",")
     if host.strip()
 ]
+if not DEBUG:
+    if os.getenv("DJANGO_ALLOWED_HOSTS") is None or not ALLOWED_HOSTS or "*" in ALLOWED_HOSTS:
+        raise ImproperlyConfigured("Set explicit DJANGO_ALLOWED_HOSTS values before production startup.")
+    if len(SECRET_KEY) < 50:
+        raise ImproperlyConfigured("DJANGO_SECRET_KEY must be at least 50 characters in production.")
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -97,6 +102,8 @@ elif db_engine in {"sqlite", "django.db.backends.sqlite3"}:
     DATABASES = {"default": {"ENGINE": "django.db.backends.sqlite3", "NAME": BASE_DIR / "local.sqlite3"}}
 else:
     raise ImproperlyConfigured("DB_ENGINE must be 'sqlite' or 'postgres'.")
+if not DEBUG and db_engine not in {"postgres", "postgresql", "django.db.backends.postgresql"}:
+    raise ImproperlyConfigured("Production must use PostgreSQL; SQLite is development-only.")
 
 CORS_ALLOWED_ORIGINS = [
     origin.strip()
@@ -107,6 +114,27 @@ CORS_ALLOWED_ORIGINS = [
 ]
 CORS_ALLOW_ALL_ORIGINS = False
 CSRF_TRUSTED_ORIGINS = CORS_ALLOWED_ORIGINS
+if not DEBUG and any(not origin.startswith("https://") for origin in CORS_ALLOWED_ORIGINS):
+    raise ImproperlyConfigured("Production CORS_ALLOWED_ORIGINS must contain only HTTPS origins.")
+
+cache_redis_url = os.getenv("CACHE_REDIS_URL")
+if cache_redis_url:
+    CACHES = {
+        "default": {
+            "BACKEND": "django.core.cache.backends.redis.RedisCache",
+            "LOCATION": cache_redis_url,
+            "TIMEOUT": 300,
+        }
+    }
+elif DEBUG:
+    CACHES = {
+        "default": {
+            "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+            "LOCATION": "churn-shield-development",
+        }
+    }
+else:
+    raise ImproperlyConfigured("Set CACHE_REDIS_URL for shared production rate-limit storage.")
 
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [
@@ -117,6 +145,11 @@ REST_FRAMEWORK = {
     "DEFAULT_PAGINATION_CLASS": "predictions.pagination.PredictionHistoryPagination",
     "EXCEPTION_HANDLER": "config.exceptions.structured_exception_handler",
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
+    "DEFAULT_THROTTLE_CLASSES": [
+        "rest_framework.throttling.AnonRateThrottle",
+        "rest_framework.throttling.UserRateThrottle",
+    ],
+    "DEFAULT_THROTTLE_RATES": {"anon": "20/hour", "user": "60/hour"},
 }
 
 CHURN_MODEL_PATH = Path(
@@ -131,6 +164,22 @@ CHURN_EXPLANATION_PATH = Path(
         str(REPOSITORY_ROOT / "ml_pipeline" / "artifacts" / "shap_explainer.json"),
     )
 ).expanduser()
+
+# Deployment hardening. Django trusts X-Forwarded-Proto only when an operator
+# explicitly enables it and places this app behind a proxy that overwrites it.
+SECURE_SSL_REDIRECT = not DEBUG
+SESSION_COOKIE_SECURE = not DEBUG
+CSRF_COOKIE_SECURE = not DEBUG
+SECURE_CONTENT_TYPE_NOSNIFF = True
+X_FRAME_OPTIONS = "DENY"
+SECURE_REFERRER_POLICY = "same-origin"
+SECURE_HSTS_SECONDS = int(os.getenv("DJANGO_HSTS_SECONDS", "31536000" if not DEBUG else "0"))
+SECURE_HSTS_INCLUDE_SUBDOMAINS = env_bool("DJANGO_HSTS_INCLUDE_SUBDOMAINS", default=False)
+SECURE_HSTS_PRELOAD = False
+if env_bool("DJANGO_TRUST_PROXY_HEADERS", default=False):
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+
+DATA_UPLOAD_MAX_MEMORY_SIZE = 65536
 
 LANGUAGE_CODE = "en-us"
 TIME_ZONE = "UTC"
