@@ -1,32 +1,46 @@
-# React + TypeScript + Vite
+# Customer Churn & Engagement Dashboard
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+A React and TypeScript prototype for customer success teams to explore engagement patterns, prioritize at-risk merchant accounts, and translate risk indicators into suggested retention actions. This is a demonstration using mock data, not a trained predictive model or a production analytics service.
 
-Currently, two official plugins are available:
+## What the dashboard shows
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- Summary counts of accounts by high, medium, and low risk.
+- Search, industry/risk/payment filters, and urgency-based sorting.
+- Risk charts, month-over-month revenue and order changes, login activity, support tickets, NPS, inactivity, and renewal indicators.
+- A per-account risk breakdown with explainable rule-based scoring and business overrides.
+- Suggested follow-up playbooks and editable account records. Changes are stored locally in the browser.
 
-## React Compiler
+## Sample data and methodology
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+The repository includes 20 fictional merchant records in [src/data/merchants.ts](src/data/merchants.ts). The deterministic scoring logic in [src/domain/riskModel.ts](src/domain/riskModel.ts) assigns points to risk factors and applies defined business rules. [src/domain/recommendations.ts](src/domain/recommendations.ts) translates the primary risk reason into a suggested action.
 
-## Expanding the Oxlint configuration
+The sample records and scores are illustrative; they do not establish actual churn rates, predictive accuracy, causal effects, or business ROI. No external data service, machine-learning training pipeline, or SQL database is included in this repository.
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
+## Run locally
 
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+Use a current Node.js and npm installation compatible with the Vite version in package.json.
+
+```bash
+npm ci
+npm run dev
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+Open the local URL shown by Vite.
+
+```bash
+npm test
+npm run build
+npm run lint
+```
+
+## Verification
+
+The repository contains seven Vitest unit tests for healthy-account scoring, declining revenue/orders, business-rule overrides, and recommendation generation. The [recorded verification walkthrough](walkthrough_customer%20churn) reports all seven tests passing; it also describes manual checks for filters, the details drawer, and theme toggling. The screenshot references in the walkthrough are local paths and are not included in the repository.
+
+## Technology
+
+React, TypeScript, Vite, Vitest, Lucide icons, and browser localStorage.
+
+## Limitations
+
+This is a client-side demo with synthetic data and a fixed evaluation date. The risk rules are illustrative rather than empirically calibrated. A production version would require validated customer data, appropriate privacy controls, a backend database, and independent performance evaluation.
